@@ -1,6 +1,7 @@
 import { auth } from '../firebase/config'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000'
+console.log('Frontend API URL:', import.meta.env.VITE_API_URL)
 
 export async function apiRequest(
   endpoint: string,

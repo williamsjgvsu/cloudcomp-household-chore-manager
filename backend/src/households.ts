@@ -168,4 +168,32 @@ router.post('/leave', verifyToken, async (req, res) => {
   }
 })
 
+router.get('/current', verifyToken, async (req, res) => {
+  try {
+    const userId = res.locals.userId
+
+    const user = await db.collection('users').doc(userId).get()
+    const householdId = user.data()?.householdId
+
+    if (!householdId) {
+      res.status(404).json({ error: 'You are not in a household' })
+      return
+    }
+
+    const household = await db.collection('households').doc(householdId).get()
+
+    if (!household.exists) {
+      res.status(404).json({ error: 'Household not found' })
+      return
+    }
+
+    res.json({
+      householdId,
+      name: household.data()?.name,
+    })
+  } catch (error) {
+    console.error(error)
+    res.status(500).json({ error: 'Could not retrieve household' })
+  }
+})
 export default router

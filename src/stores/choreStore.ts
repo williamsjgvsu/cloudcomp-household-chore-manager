@@ -1,38 +1,19 @@
 import { ref, computed } from 'vue'
 import { defineStore } from 'pinia'
+import { apiRequest } from '../api/client'
 
 export interface Chore {
-  id: number
+  id: string
   title: string
-  assignedMemberIds: number[]
+  assignedMemberIds: string[]
   dueDate: string
   completed: boolean
+  imagePath?: string
 }
 
 export const useChoreStore = defineStore('chores', () => {
-  const chores = ref<Chore[]>([
-    {
-      id: 1,
-      title: 'Wash dishes',
-      assignedMemberIds: [2],
-      dueDate: '2026-12-09',
-      completed: false,
-    },
-    {
-      id: 2,
-      title: 'Take out trash',
-      assignedMemberIds: [1],
-      dueDate: '2026-12-08',
-      completed: true,
-    },
-    {
-      id: 3,
-      title: 'Clean kitchen',
-      assignedMemberIds: [2, 3],
-      dueDate: '2026-12-10',
-      completed: false,
-    },
-  ])
+  const chores = ref<Chore[]>([])
+  const loading = ref(false)
 
   const totalChores = computed(() => chores.value.length)
 
@@ -44,35 +25,63 @@ export const useChoreStore = defineStore('chores', () => {
     chores.value.filter((chore) => chore.completed).length,
   )
 
-  function addChore(title: string, assignedMemberIds: number[], dueDate: string) {
-    chores.value.push({
-      id: Date.now(),
-      title,
-      assignedMemberIds,
-      dueDate,
-      completed: false,
-    })
-  }
+  async function loadChores() {
+    loading.value = true
 
-  function toggleCompleted(id: number) {
-    const chore = chores.value.find((chore) => chore.id === id)
-
-    if (chore) {
-      chore.completed = !chore.completed
+    try {
+      chores.value = await apiRequest('/chores') as Chore[]
+    } finally {
+      loading.value = false
     }
   }
 
-  function deleteChore(id: number) {
-    chores.value = chores.value.filter((chore) => chore.id !== id)
+  async function addChore(
+    title: string,
+    assignedMemberIds: string[],
+    dueDate: string,
+    imagePath?: string,
+  ) {
+    await apiRequest('/chores', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        title,
+        assignedMemberIds,
+        dueDate,
+        imagePath,
+      }),
+    })
+
+    await loadChores()
+  }
+
+  async function toggleCompleted(id: string) {
+    await apiRequest(`/chores/${id}/complete`, {
+      method: 'PATCH',
+    })
+
+    await loadChores()
+  }
+
+  async function deleteChore(id: string) {
+    await apiRequest(`/chores/${id}`, {
+      method: 'DELETE',
+    })
+
+    await loadChores()
   }
 
   return {
     chores,
+    loading,
     totalChores,
     pendingChores,
     completedChores,
+    loadChores,
     addChore,
     toggleCompleted,
-    deleteChore
+    deleteChore,
   }
 })

@@ -1,5 +1,31 @@
 <script setup lang="ts">
+import { watch } from 'vue'
+import { useAuthStore } from './stores/authStore'
+import { useMemberStore } from './stores/memberStore'
+import { useChoreStore } from './stores/choreStore'
+
+const authStore = useAuthStore()
+const memberStore = useMemberStore()
+const choreStore = useChoreStore()
+
+authStore.init()
+
+watch(
+  () => authStore.user,
+  async (user) => {
+    if (user) {
+      await Promise.allSettled([
+        memberStore.loadMembers(),
+        choreStore.loadChores(),
+      ])
+    } else {
+      memberStore.members = []
+      choreStore.chores = []
+    }
+  },
+)
 </script>
+
 
 <template>
   <div id="app">
@@ -11,6 +37,19 @@
           <RouterLink to="/">Dashboard</RouterLink>
           <RouterLink to="/chores">Chores</RouterLink>
           <RouterLink to="/members">Members</RouterLink>
+          <RouterLink to="/household">Household</RouterLink>
+          <div class="auth-section" v-if="!authStore.loading">
+            <button v-if="!authStore.user" @click="authStore.login()">
+              Sign in with Google
+            </button>
+
+            <div v-else>
+              <span>{{ authStore.user.displayName }}</span>
+              <button @click="authStore.logout()">
+                Sign Out
+              </button>
+            </div>
+          </div>
         </div>
       </nav>
     </header>

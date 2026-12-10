@@ -1,15 +1,26 @@
 <script setup lang="ts">
 import { useMemberStore } from '../stores/memberStore'
 import { useChoreStore } from '../stores/choreStore'
+import { useAuthStore } from '../stores/authStore'
 
 const choreStore = useChoreStore()
 const memberStore = useMemberStore()
+const authStore = useAuthStore()
 </script>
 
 <template>
   <div class="dashboard">
     <h1>Dashboard</h1>
     <p>Manage your household chores in one place.</p>
+
+    <section
+      v-if="authStore.user && !memberStore.loading && memberStore.members.length === 0"
+      class="household-prompt"
+    >
+      <h2>You haven't joined a household yet!</h2>
+      <p>Create a household or join one to start managing chores.</p>
+      <RouterLink to="/household">Set Up Your Household</RouterLink>
+    </section>
 
     <section class="chore-summary">
       <div class="summary-card">
@@ -36,15 +47,24 @@ const memberStore = useMemberStore()
         :key="chore.id"
         class="chore-item"
       >
+        <img
+          v-if="chore.imagePath"
+          :src="chore.imagePath"
+          :alt="chore.title"
+          class="chore-image"
+        />
+
         <div>
           <h3>{{ chore.title }}</h3>
-          <p>Assigned to:
+          <p>
+            Assigned to:
             {{
-                memberStore.members
+              memberStore.members
                 .filter((member) => chore.assignedMemberIds.includes(member.id))
                 .map((member) => member.name)
                 .join(', ')
-            }}</p>
+            }}
+          </p>
           <p>Due: {{ chore.dueDate }}</p>
         </div>
 
@@ -124,5 +144,29 @@ h1 {
 
 .completed {
   color: #27834a;
+}
+
+.chore-image {
+  width: 100%;
+  max-width: 200px;
+  height: 120px;
+  object-fit: contain;
+  border-radius: 6px;
+  margin-bottom: 10px;
+}
+
+.household-prompt {
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  padding: 20px;
+  margin-top: 20px;
+}
+
+.household-prompt a {
+  display: inline-block;
+  margin-top: 10px;
+  color: #263746;
+  font-weight: bold;
 }
 </style>

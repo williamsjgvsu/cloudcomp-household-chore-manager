@@ -7,21 +7,46 @@ const choreStore = useChoreStore()
 const memberStore = useMemberStore()
 
 const newTitle = ref('')
-const newAssignees = ref<number[]>([])
+const newAssignees = ref<string[]>([])
 const newDueDate = ref('')
+const selectedStockImage = ref('')
+
+const stockChores = [
+  { title: 'Buy groceries', image: '/stock-images/buy-groceries.png' },
+  { title: 'Clean bathroom', image: '/stock-images/clean-bathroom.png' },
+  { title: 'Mop floors', image: '/stock-images/mop-floors.png' },
+  { title: 'Pay utilities', image: '/stock-images/pay-utilities.png' },
+  { title: 'Take out trash', image: '/stock-images/take-out-trash.png' },
+  { title: 'Vacuum', image: '/stock-images/vacuum.png' },
+  { title: 'Wash dishes', image: '/stock-images/wash-dishes.png' },
+  { title: 'Water plants', image: '/stock-images/water-plants.png' },
+  { title: 'Wipe counters', image: '/stock-images/wipe-counters.png' },
+]
+
+function selectStockChore(chore: { title: string; image: string }) {
+  newTitle.value = chore.title
+  selectedStockImage.value = chore.image
+}
 
 function addChore() {
   if (!newTitle.value || newAssignees.value.length === 0 || !newDueDate.value) {
     return
   }
 
-  choreStore.addChore(newTitle.value, newAssignees.value, newDueDate.value)
+  choreStore.addChore(
+    newTitle.value,
+    newAssignees.value,
+    newDueDate.value,
+    selectedStockImage.value || undefined,
+  )
 
   newTitle.value = ''
   newAssignees.value = []
   newDueDate.value = ''
+  selectedStockImage.value = ''
 }
 </script>
+
 
 <template>
   <div class="chores-page">
@@ -30,6 +55,23 @@ function addChore() {
 
     <section class="create-chore">
       <h2>Create a Chore</h2>
+      
+      <div class="stock-chores">
+        <h3>Choose a Common Chore</h3>
+
+        <div class="stock-grid">
+          <div
+            v-for="chore in stockChores"
+            :key="chore.title"
+            class="stock-card"
+            :class="{ selected: selectedStockImage === chore.image }"
+            @click="selectStockChore(chore)"
+          >
+            <img :src="chore.image" :alt="chore.title" />
+            <p>{{ chore.title }}</p>
+          </div>
+        </div>
+      </div>
 
       <form @submit.prevent="addChore">
         <label for="title">Chore Name</label>
@@ -58,6 +100,12 @@ function addChore() {
       <h2>All Chores</h2>
 
       <div v-for="chore in choreStore.chores" :key="chore.id" class="chore-item">
+        <img
+          v-if="chore.imagePath"
+          :src="chore.imagePath"
+          :alt="chore.title"
+          class="chore-image"
+        />
         <div>
           <h3>{{ chore.title }}</h3>
           <p>
@@ -171,5 +219,54 @@ button:hover {
 
 .delete-button:hover {
   background-color: #922626;
+}
+
+.stock-chores {
+  margin-bottom: 25px;
+}
+
+.stock-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 15px;
+  margin-top: 15px;
+}
+
+.stock-card {
+  border: 2px solid #ddd;
+  border-radius: 6px;
+  padding: 8px;
+  cursor: pointer;
+  text-align: center;
+}
+
+.stock-card:hover {
+  border-color: #71869a;
+}
+
+.stock-card.selected {
+  border-color: #263746;
+  background-color: #eef2f5;
+}
+
+.stock-card img {
+  width: 100%;
+  height: 110px;
+  object-fit: contain;
+  border-radius: 4px;
+}
+
+.stock-card p {
+  margin: 8px 0 2px;
+  font-weight: bold;
+}
+
+.chore-image {
+  width: 100%;
+  max-width: 250px;
+  height: 150px;
+  object-fit: contain;
+  border-radius: 6px;
+  margin-bottom: 10px;
 }
 </style>

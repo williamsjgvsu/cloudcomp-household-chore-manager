@@ -117,4 +117,55 @@ router.post('/join', verifyToken, async (req, res) => {
   }
 })
 
+router.post('/leave', verifyToken, async (req, res) => {
+  try {
+    const userId = res.locals.userId
+    const userRef = db.collection('users').doc(userId)
+    const user = await userRef.get()
+    const householdId = user.data()?.householdId
+
+    if (!householdId) {
+      res.status(400).json({ error: 'You are not in a household' })
+      return
+    }
+
+    const householdRef = db.collection('households').doc(householdId)
+    const memberRef = householdRef.collection('members').doc(userId)
+
+    await db.runTransaction(async (transaction) => {
+      const household = await transaction.get(householdRef)
+      const member = await transaction.get(memberRef)
+      const members = await transaction.get(
+        householdRef.collection('members')
+      )
+
+      if (!household.exists || !member.exists) {
+        throw new Error('Household membership not found')
+      }
+
+      const remainingMembers = members.docs.filter(
+        (doc) => doc.id !== userId
+      )
+
+      // Transfer admin status if the leaving member is the admin.
+      if (member.data()?.role === 'admin' && remainingMembers.length > 0) {
+        const newAdmin = remainingMembers[0]
+
+        transaction.update(newAdmin.ref, { role: 'admin' })
+        transaction.update(householdRef, {
+          createdBy: newAdmin.id,
+        })
+      }
+
+      transaction.delete(memberRef)
+      transaction.update(userRef, { householdId: null })
+    })
+
+    res.json({ message: 'You left the household successfully' })
+  } catch (error) {
+    console.error(error)
+    res.status(500).json({ error: 'Could not leave household' })
+  }
+})
+
 export default router

@@ -3,16 +3,19 @@ import { useMemberStore } from '../stores/memberStore'
 import { useChoreStore } from '../stores/choreStore'
 import { useAuthStore } from '../stores/authStore'
 
+// Access authentication, household member, and chore data.
 const choreStore = useChoreStore()
 const memberStore = useMemberStore()
 const authStore = useAuthStore()
 </script>
 
 <template>
+  <!-- Main dashboard displaying household and chore information. -->
   <div class="dashboard">
     <h1>Dashboard</h1>
     <p>Manage your household chores in one place.</p>
 
+    <!-- Prompt users to create or join a household if they have not joined one. -->
     <section
       v-if="authStore.user && !memberStore.loading && memberStore.members.length === 0"
       class="household-prompt"
@@ -22,6 +25,7 @@ const authStore = useAuthStore()
       <RouterLink to="/household">Set Up Your Household</RouterLink>
     </section>
 
+    <!-- Display summary counts calculated by the chore store. -->
     <section class="chore-summary">
       <div class="summary-card">
         <h3>Total Chores</h3>
@@ -39,6 +43,7 @@ const authStore = useAuthStore()
       </div>
     </section>
 
+    <!-- Display the household's chores, assignments, due dates, and statuses. -->
     <section class="recent-chores">
       <h2>Household Chores</h2>
 
@@ -47,6 +52,7 @@ const authStore = useAuthStore()
         :key="chore.id"
         class="chore-item"
       >
+        <!-- Display the chore image when one is available. -->
         <img
           v-if="chore.imagePath"
           :src="chore.imagePath"
@@ -68,11 +74,13 @@ const authStore = useAuthStore()
           <p>Due: {{ chore.dueDate }}</p>
         </div>
 
+        <!-- Show whether the chore is completed or still pending. -->
         <span :class="chore.completed ? 'completed' : 'pending'">
           {{ chore.completed ? 'Completed' : 'Pending' }}
         </span>
       </div>
 
+      <!-- Display a message when the household has no chores. -->
       <p v-if="choreStore.chores.length === 0">
         No chores have been created yet.
       </p>
@@ -80,6 +88,8 @@ const authStore = useAuthStore()
   </div>
 </template>
 
+
+<!-- Style section -->
 <style scoped>
 h1 {
   margin-bottom: 8px;

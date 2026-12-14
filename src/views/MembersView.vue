@@ -1,14 +1,17 @@
 <script setup lang="ts">
 import { useMemberStore } from '../stores/memberStore'
 
+// Access the household member data from the Pinia store.
 const memberStore = useMemberStore()
 </script>
 
 <template>
+  <!-- Display the members of the current household. -->
   <div class="members-page">
     <h1>Household Members</h1>
     <p>View the members of your household.</p>
 
+    <!-- Loop through the household members and display their information. -->
     <section class="member-list">
       <div v-for="member in memberStore.members" :key="member.id" class="member-item">
         <div>
@@ -20,6 +23,8 @@ const memberStore = useMemberStore()
   </div>
 </template>
 
+
+<!-- Style section -->
 <style scoped>
 .members-page > p {
   color: #666;

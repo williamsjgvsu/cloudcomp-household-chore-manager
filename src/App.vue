@@ -4,21 +4,26 @@ import { useAuthStore } from './stores/authStore'
 import { useMemberStore } from './stores/memberStore'
 import { useChoreStore } from './stores/choreStore'
 
+// Access the stores responsible for authentication, members, and chores.
 const authStore = useAuthStore()
 const memberStore = useMemberStore()
 const choreStore = useChoreStore()
 
+// Initialize the Firebase authentication state listener.
 authStore.init()
 
+// Watch for authentication changes to load or clear household data.
 watch(
   () => authStore.user,
   async (user) => {
     if (user) {
+      // Load household members and chores when a user signs in.
       await Promise.allSettled([
         memberStore.loadMembers(),
         choreStore.loadChores(),
       ])
     } else {
+      // Clear household data when a user signs out.
       memberStore.members = []
       choreStore.chores = []
     }
@@ -29,15 +34,19 @@ watch(
 
 <template>
   <div id="app">
+    <!-- Main navigation and authentication controls. -->
     <header>
       <nav>
         <h2>Chore Management Pro</h2>
 
         <div class="nav-links">
+          <!-- Navigation links for the application's main pages. -->
           <RouterLink to="/">Dashboard</RouterLink>
           <RouterLink to="/chores">Chores</RouterLink>
           <RouterLink to="/members">Members</RouterLink>
           <RouterLink to="/household">Household</RouterLink>
+
+          <!-- Display sign-in or sign-out controls after authentication loads. -->
           <div class="auth-section" v-if="!authStore.loading">
             <button v-if="!authStore.user" @click="authStore.login()">
               Sign in with Google
@@ -54,12 +63,14 @@ watch(
       </nav>
     </header>
 
+    <!-- Display the currently selected page through Vue Router. -->
     <main>
       <RouterView />
     </main>
   </div>
 </template>
 
+<!-- Style section -->
 <style>
 * {
   box-sizing: border-box;

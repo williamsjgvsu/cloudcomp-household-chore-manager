@@ -5,9 +5,10 @@ import { verifyToken } from './middleware/auth'
 
 const router = Router()
 
-// Get all chores in the user's household
+// Retrieve all chores belonging to the signed-in user's household.
 router.get('/', verifyToken, async (req, res) => {
   try {
+    // Get the user's household ID from their Firestore user record.
     const userId = res.locals.userId
     const user = await db.collection('users').doc(userId).get()
     const householdId = user.data()?.householdId
@@ -17,12 +18,14 @@ router.get('/', verifyToken, async (req, res) => {
       return
     }
 
+    // Retrieve the chores stored under the user's household.
     const chores = await db
       .collection('households')
       .doc(householdId)
       .collection('chores')
       .get()
 
+    // Return the chores along with their Firestore document IDs.
     res.json(chores.docs.map(doc => ({
       id: doc.id,
       ...doc.data(),
@@ -33,7 +36,7 @@ router.get('/', verifyToken, async (req, res) => {
   }
 })
 
-// Create a chore
+// Create a new chore in the user's current household.
 router.post('/', verifyToken, async (req, res) => {
   try {
     const userId = res.locals.userId
@@ -45,13 +48,16 @@ router.post('/', verifyToken, async (req, res) => {
       return
     }
 
+    // Get the chore details submitted by the frontend.
     const { title, assignedMemberIds, dueDate, imagePath } = req.body
 
+    // Make sure the chore has a valid, non-empty title.
     if (!title || typeof title !== 'string' || !title.trim()) {
       res.status(400).json({ error: 'Chore title is required' })
       return
     }
 
+    // Retrieve household members to validate the assigned member IDs.
     const members = await db
       .collection('households')
       .doc(householdId)
@@ -68,6 +74,7 @@ router.post('/', verifyToken, async (req, res) => {
       return
     }
 
+    // Generate a unique ID and save the new chore in Firestore.
     const choreId = randomUUID()
 
     await db
@@ -95,7 +102,7 @@ router.post('/', verifyToken, async (req, res) => {
   }
 })
 
-// Toggle chore completion
+// Toggle a chore between completed and incomplete.
 router.patch('/:choreId/complete', verifyToken, async (req, res) => {
   try {
     const userId = res.locals.userId
@@ -107,6 +114,7 @@ router.patch('/:choreId/complete', verifyToken, async (req, res) => {
       return
     }
 
+    // Find the requested chore within the user's household.
     const choreRef = db
       .collection('households')
       .doc(householdId)
@@ -120,6 +128,7 @@ router.patch('/:choreId/complete', verifyToken, async (req, res) => {
       return
     }
 
+    // Reverse the current completion status in Firestore.
     await choreRef.update({
       completed: !chore.data()?.completed,
     })
@@ -131,7 +140,7 @@ router.patch('/:choreId/complete', verifyToken, async (req, res) => {
   }
 })
 
-// Delete a chore (household admins only)
+// Delete a chore, restricting this operation to household administrators.
 router.delete('/:choreId', verifyToken, async (req, res) => {
   try {
     const userId = res.locals.userId
@@ -143,6 +152,7 @@ router.delete('/:choreId', verifyToken, async (req, res) => {
       return
     }
 
+    // Check the user's household membership and administrator role.
     const memberRef = db
       .collection('households')
       .doc(householdId)
@@ -156,6 +166,7 @@ router.delete('/:choreId', verifyToken, async (req, res) => {
       return
     }
 
+    // Find the chore and confirm that it exists before deleting it.
     const choreRef = db
       .collection('households')
       .doc(householdId)
@@ -168,6 +179,7 @@ router.delete('/:choreId', verifyToken, async (req, res) => {
       return
     }
 
+    // Permanently remove the chore from Firestore.
     await choreRef.delete()
 
     res.json({ message: 'Chore deleted successfully' })

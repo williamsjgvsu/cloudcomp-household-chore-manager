@@ -3,14 +3,17 @@ import { ref } from 'vue'
 import { useChoreStore } from '../stores/choreStore'
 import { useMemberStore } from '../stores/memberStore'
 
+// Access household members and chores from the Pinia stores.
 const choreStore = useChoreStore()
 const memberStore = useMemberStore()
 
+// Track the values entered when creating a new chore.
 const newTitle = ref('')
 const newAssignees = ref<string[]>([])
 const newDueDate = ref('')
 const selectedStockImage = ref('')
 
+// Common chores with stock images stored in the frontend's public folder.
 const stockChores = [
   { title: 'Buy groceries', image: '/stock-images/buy-groceries.png' },
   { title: 'Clean bathroom', image: '/stock-images/clean-bathroom.png' },
@@ -23,16 +26,19 @@ const stockChores = [
   { title: 'Wipe counters', image: '/stock-images/wipe-counters.png' },
 ]
 
+// Fill in the chore name and image when a common chore is selected.
 function selectStockChore(chore: { title: string; image: string }) {
   newTitle.value = chore.title
   selectedStockImage.value = chore.image
 }
 
+// Validate the form, create the chore, and reset the input fields.
 function addChore() {
   if (!newTitle.value || newAssignees.value.length === 0 || !newDueDate.value) {
     return
   }
 
+  // Send the new chore information to the chore store and backend API.
   choreStore.addChore(
     newTitle.value,
     newAssignees.value,
@@ -40,6 +46,7 @@ function addChore() {
     selectedStockImage.value || undefined,
   )
 
+  // Clear the form after submission.
   newTitle.value = ''
   newAssignees.value = []
   newDueDate.value = ''
@@ -49,10 +56,12 @@ function addChore() {
 
 
 <template>
+  <!-- Main page for creating and managing household chores. -->
   <div class="chores-page">
     <h1>Household Chores</h1>
     <p>Create and manage chores for your household.</p>
 
+    <!-- Allow users to select from a list of common chores. -->
     <section class="create-chore">
       <h2>Create a Chore</h2>
       
@@ -73,11 +82,13 @@ function addChore() {
         </div>
       </div>
 
+      <!-- Form for entering chore details and assigning household members. -->
       <form @submit.prevent="addChore">
         <label for="title">Chore Name</label>
         <input id="title" v-model="newTitle" type="text" placeholder="Enter chore name" />
 
         <label>Assign To</label>
+        <!-- Checkboxes allow a chore to be assigned to multiple members. -->
         <div v-for="member in memberStore.members" :key="member.id">
           <label>
             <input
@@ -96,10 +107,12 @@ function addChore() {
       </form>
     </section>
 
+    <!-- Display existing chores and provide controls to manage them. -->
     <section class="chore-list">
       <h2>All Chores</h2>
 
       <div v-for="chore in choreStore.chores" :key="chore.id" class="chore-item">
+        <!-- Display the selected stock image when available. -->
         <img
           v-if="chore.imagePath"
           :src="chore.imagePath"
@@ -120,6 +133,7 @@ function addChore() {
           <p>Due: {{ chore.dueDate }}</p>
         </div>
 
+        <!-- Show chore status and provide completion and deletion actions. -->
         <div class="chore-actions">
             <span :class="chore.completed ? 'completed' : 'pending'">
                 {{ chore.completed ? 'Completed' : 'Pending' }}
@@ -138,6 +152,8 @@ function addChore() {
   </div>
 </template>
 
+
+<!-- Style Section -->
 <style scoped>
 h1 {
   margin-bottom: 8px;

@@ -5,9 +5,11 @@ import { useMemberStore } from '../stores/memberStore'
 import { useChoreStore } from '../stores/choreStore'
 import { onMounted } from 'vue'
 
+// Access the stores used to manage household members and chores.
 const memberStore = useMemberStore()
 const choreStore = useChoreStore()
 
+// Track household information, form inputs, messages, and loading state.
 const currentHouseholdId = ref('')
 const currentHouseholdName = ref('')
 const householdName = ref('')
@@ -17,11 +19,12 @@ const errorMessage = ref('')
 const successMessage = ref('')
 const loading = ref(false)
 
-
+// Copy the current household ID to the user's clipboard.
 function copyHouseholdId() {
   navigator.clipboard.writeText(currentHouseholdId.value)
 }
 
+// Reload household members, chores, and current household information.
 async function refreshHouseholdData() {
   try {
     await Promise.all([
@@ -35,6 +38,7 @@ async function refreshHouseholdData() {
   }
 }
 
+// Retrieve the current household's ID and name from the backend.
 async function loadCurrentHousehold() {
   try {
     const result = await apiRequest('/households/current') as {
@@ -50,6 +54,7 @@ async function loadCurrentHousehold() {
   }
 }
 
+// Create a new household and refresh the household data.
 async function createHousehold() {
   errorMessage.value = ''
   successMessage.value = ''
@@ -80,6 +85,7 @@ async function createHousehold() {
   }
 }
 
+// Join an existing household using its shared household ID.
 async function joinHousehold() {
   errorMessage.value = ''
   successMessage.value = ''
@@ -108,6 +114,7 @@ async function joinHousehold() {
   }
 }
 
+// Leave the current household after the user confirms the action.
 async function leaveHousehold() {
   if (!confirm('Are you sure you want to leave this household?')) {
     return
@@ -122,6 +129,7 @@ async function leaveHousehold() {
       method: 'POST',
     })
 
+    // Clear the local household data after successfully leaving.
     memberStore.members = []
     choreStore.chores = []
     createdHouseholdId.value = ''
@@ -137,16 +145,19 @@ async function leaveHousehold() {
   }
 }
 
+// Load the current household information when the page is opened.
 onMounted(() => {
   loadCurrentHousehold()
 })
 </script>
 
 <template>
+  <!-- Main page for creating, joining, and managing household membership. -->
   <main class="household-page">
     <h1>Household</h1>
     <p>Create a new household or join one using an existing household ID.</p>
 
+    <!-- Form for creating a new household. -->
     <section>
       <h2>Create a Household</h2>
 
@@ -164,6 +175,7 @@ onMounted(() => {
       </form>
     </section>
 
+    <!-- Form for joining an existing household. -->
     <section>
       <h2>Join a Household</h2>
 
@@ -180,6 +192,7 @@ onMounted(() => {
         </button>
       </form>
 
+    <!-- Allow current members to leave their household. -->
     <section v-if="memberStore.members.length > 0">
       <h2>Current Household</h2>
       <p>You are currently a member of a household.</p>
@@ -196,9 +209,11 @@ onMounted(() => {
 
     </section>
 
+    <!-- Display success or error messages after household actions. -->
     <p v-if="errorMessage" class="error">{{ errorMessage }}</p>
     <p v-if="successMessage" class="success">{{ successMessage }}</p>
 
+    <!-- Display the household name and shareable ID when available. -->
     <div v-if="currentHouseholdId" class="household-id">
       <h3>{{ currentHouseholdName }}</h3>
       <p>Share this ID with the other members of your household:</p>
@@ -210,6 +225,8 @@ onMounted(() => {
   </main>
 </template>
 
+
+<!-- Style Section -->
 <style scoped>
 .household-page {
   max-width: 600px;

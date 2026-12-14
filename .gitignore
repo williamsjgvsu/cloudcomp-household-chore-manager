@@ -28,6 +28,8 @@ coverage
 
 .eslintcache
 
+.env.local
+
 # Cypress
 /cypress/videos/
 /cypress/screenshots/

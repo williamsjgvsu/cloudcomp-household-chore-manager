@@ -1,78 +1,98 @@
 import { ref, computed } from 'vue'
 import { defineStore } from 'pinia'
+import { apiRequest } from '../api/client'
 
+// Define the information stored for each household chore.
 export interface Chore {
-  id: number
+  id: string
   title: string
-  assignedMemberIds: number[]
+  assignedMemberIds: string[]
   dueDate: string
   completed: boolean
+  imagePath?: string
 }
 
+// Pinia store for managing household chores and their status.
 export const useChoreStore = defineStore('chores', () => {
-  const chores = ref<Chore[]>([
-    {
-      id: 1,
-      title: 'Wash dishes',
-      assignedMemberIds: [2],
-      dueDate: '2026-12-09',
-      completed: false,
-    },
-    {
-      id: 2,
-      title: 'Take out trash',
-      assignedMemberIds: [1],
-      dueDate: '2026-12-08',
-      completed: true,
-    },
-    {
-      id: 3,
-      title: 'Clean kitchen',
-      assignedMemberIds: [2, 3],
-      dueDate: '2026-12-10',
-      completed: false,
-    },
-  ])
+  // Store the household chores and track loading status.
+  const chores = ref<Chore[]>([])
+  const loading = ref(false)
 
+  // Calculate the total number of chores.
   const totalChores = computed(() => chores.value.length)
 
+  // Count chores that have not yet been completed.
   const pendingChores = computed(() =>
     chores.value.filter((chore) => !chore.completed).length,
   )
 
+  // Count chores that have been completed.
   const completedChores = computed(() =>
     chores.value.filter((chore) => chore.completed).length,
   )
 
-  function addChore(title: string, assignedMemberIds: number[], dueDate: string) {
-    chores.value.push({
-      id: Date.now(),
-      title,
-      assignedMemberIds,
-      dueDate,
-      completed: false,
-    })
-  }
+  // Retrieve the current household's chores from the backend.
+  async function loadChores() {
+    loading.value = true
 
-  function toggleCompleted(id: number) {
-    const chore = chores.value.find((chore) => chore.id === id)
-
-    if (chore) {
-      chore.completed = !chore.completed
+    try {
+      chores.value = await apiRequest('/chores') as Chore[]
+    } finally {
+      loading.value = false
     }
   }
 
-  function deleteChore(id: number) {
-    chores.value = chores.value.filter((chore) => chore.id !== id)
+  // Create a new chore and refresh the chore list.
+  async function addChore(
+    title: string,
+    assignedMemberIds: string[],
+    dueDate: string,
+    imagePath?: string,
+  ) {
+    await apiRequest('/chores', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        title,
+        assignedMemberIds,
+        dueDate,
+        imagePath,
+      }),
+    })
+
+    await loadChores()
   }
 
+  // Toggle a chore's completion status and refresh the chore list.
+  async function toggleCompleted(id: string) {
+    await apiRequest(`/chores/${id}/complete`, {
+      method: 'PATCH',
+    })
+
+    await loadChores()
+  }
+
+  // Delete a chore and refresh the chore list.
+  async function deleteChore(id: string) {
+    await apiRequest(`/chores/${id}`, {
+      method: 'DELETE',
+    })
+
+    await loadChores()
+  }
+
+  // Make the chore data, computed values, and functions available to components.
   return {
     chores,
+    loading,
     totalChores,
     pendingChores,
     completedChores,
+    loadChores,
     addChore,
     toggleCompleted,
-    deleteChore
+    deleteChore,
   }
 })
